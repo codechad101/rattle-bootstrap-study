@@ -1,0 +1,56 @@
+//! Open-high-low-close candles whose invariant is proved for every candle that can exist.
+
+/// The larger of the highest price so far and the price just seen, so it never falls.
+#[total]
+pub fn raise_peak(peak: u32, price: u32) -> u32
+    ensures { result ≡ max peak price }
+{
+    if price > peak { price } else { peak }
+}
+
+/// One candle. The ghost field is its invariant: every candle that exists, anywhere in the program,
+/// has its low at or below its open and close, and its high at or above them.
+#[derive(Drop)]
+pub struct Candle {
+    open: u32,
+    high: u32,
+    low: u32,
+    close: u32,
+    volume: u64,
+    ghost ordered: { low ≤ «open» × «open» ≤ high × low ≤ close × close ≤ high },
+}
+
+impl Candle {
+    /// A candle from its first price update.
+    #[total]
+    pub fn start(price: u32, volume: u64) -> Candle {
+        Candle { open: price, high: price, low: price, close: price, volume }
+    }
+
+    /// The candle after one more price update in the same interval. Volume stops at the largest u64.
+    #[total]
+    pub fn add(self, price: u32, volume: u64) -> Candle {
+        let high = if price > self.high { price } else { self.high };
+        let low = if price < self.low { price } else { self.low };
+        Candle { open: self.open, high, low, close: price, volume: self.volume.saturating_add(volume) }
+    }
+
+    /// Two candles of the same interval, the earlier one first, as one.
+    #[total]
+    pub fn join(self, later: Candle) -> Candle {
+        let high = if later.high > self.high { later.high } else { self.high };
+        let low = if later.low < self.low { later.low } else { self.low };
+        Candle { open: self.open, high, low, close: later.close, volume: self.volume.saturating_add(later.volume) }
+    }
+
+    #[total]
+    pub fn open(&self) -> u32 { self.open }
+    #[total]
+    pub fn high(&self) -> u32 { self.high }
+    #[total]
+    pub fn low(&self) -> u32 { self.low }
+    #[total]
+    pub fn close(&self) -> u32 { self.close }
+    #[total]
+    pub fn volume(&self) -> u64 { self.volume }
+}

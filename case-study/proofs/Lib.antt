@@ -1,0 +1,5 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+-- Every goal that has no proof below is tried with Rattle's automatic tactic.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

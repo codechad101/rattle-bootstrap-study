@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rattle build</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f6; --panel:#fff; --line:#e2e2e2; --text:#191919; --muted:#666; --bar:#257de0; --track:#dbe9fa; --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101010; --panel:#191919; --line:#303030; --text:#efefef; --muted:#9c9c9c; --bar:#338ced; --track:#1d3048; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 14px; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+  .running .dot { background: var(--bar); } .done .dot { background: var(--good); } .failed .dot { background: var(--bad); }
+  .big { font-size: 26px; font-weight: 650; }
+  .meter { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; margin: 10px 0 6px; }
+  .meter i { display: block; height: 100%; border-radius: 5px; background: var(--bar); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .tiles b { display: block; font-size: 21px; font-weight: 650; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  ol, ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 6px; padding: 5px 0; }
+  li.waiting { color: var(--muted); } li.now { font-weight: 650; }
+  li.done .mark { color: var(--good); } li.now .mark { color: var(--bar); }
+  td, th { text-align: right; padding: 4px 0 4px 12px; } td:first-child, th:first-child { text-align: left; padding-left: 0; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; } th { color: var(--muted); font-weight: 500; }
+  td, li span:last-child { font-variant-numeric: tabular-nums; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }
+  .note { border-left: 4px solid var(--warn); } .note code { display: block; margin-top: 8px; overflow-wrap: anywhere; font-size: 12px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Rattle compiler build</h1><span id="state"><span class="dot"></span><span id="stateText">Loading…</span></span><span class="muted" id="updated"></span></header>
+  <div class="panel note" id="problem" hidden></div>
+  <section class="panel">
+    <h2 id="where"></h2>
+    <div class="big" id="count"></div>
+    <div class="meter" id="meter" role="progressbar" aria-label="Current step"><i></i></div>
+    <div class="muted" id="detail"></div>
+  </section>
+  <div class="tiles" id="tiles"></div>
+  <div class="panel note" id="sleep" hidden>⚠ The laptop can still go to sleep, and the build pauses while it sleeps. To block sleep until the build ends, run this in a terminal:
+    <code>systemd-inhibit --what=sleep:idle:handle-lid-switch --why="Rattle build" tail --pid=$(pgrep -of run-bootstrap.sh) -f /dev/null</code></div>
+  <div class="cols">
+    <section class="panel"><h2>Stages</h2><ol id="stages"></ol></section>
+    <section class="panel"><h2 id="stepsTitle"></h2><ol id="steps"></ol></section>
+    <section class="panel"><h2>Running now</h2><table><thead><tr><th>Working on</th><th>For</th><th>Memory</th></tr></thead><tbody id="procs"></tbody></table></section>
+    <section class="panel"><h2>Just finished (awake time ago)</h2><table><tbody id="recent"></tbody></table></section>
+  </div>
+  <section class="panel"><h2>Build log</h2><pre id="log"></pre></section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const row = (tag, cells, cls) => { const r = el(tag, null, cls); r.append(...cells); return r; };
+const num = n => n.toLocaleString('en-IN');
+function span(s) {
+  s = Math.round(s);
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + m % 60 + ' min';
+}
+const MARK = { done: '✓', now: '▶', waiting: '○' };
+const item = (state, name, right) => row('li', [el('span', MARK[state], 'mark'), el('span', name), el('span', right)], state);
+const amount = s => s.total ? `${num(s.done)} of ${num(s.total)}` : s.done ? num(s.done) : '';
+
+function render(d) {
+  $('state').className = d.state;
+  $('stateText').textContent = { running: 'Building', done: 'Finished', failed: 'Stopped before finishing' }[d.state];
+  $('updated').textContent = 'started ' + new Date(d.start * 1000).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · updated ' + new Date(d.now * 1000).toLocaleTimeString('en-IN');
+  $('problem').hidden = d.state !== 'failed';
+  $('problem').textContent = '⚠ The build is no longer running and did not finish. If the laptop was switched off, run scripts/run-bootstrap.sh >> ~/src/rattle/bootstrap.log 2>&1 & in a terminal: it carries on from where it stopped. Otherwise the reason should be in the log below.';
+
+  const s = d.steps.find(x => x.state === 'now') || d.steps[d.steps.length - 1];
+  $('where').textContent = d.state === 'done' ? 'All stages finished' : `Stage ${d.stage} (last is 5) · ${s.name}`;
+  $('count').textContent = d.state === 'done' ? 'The compiler is ready' : (amount(s) || 'Starting') + (s.done || s.total ? ' ' + s.unit : '');
+  const share = d.state === 'done' ? 1 : s.share;
+  $('meter').hidden = share == null;
+  if (share != null) { $('meter').firstElementChild.style.width = share * 100 + '%'; $('meter').setAttribute('aria-valuenow', Math.round(share * 100)); }
+  $('detail').textContent = d.state === 'done' ? '' : (share == null ? 'The total isn’t known for this step. ' : `${(share * 100).toFixed(0)}% of this step, not of the whole build. `) + s.detail;
+
+  const m = d.memory, last = d.recent[0];
+  $('tiles').replaceChildren(...[
+    ['Working time', span(d.awake), d.asleep ? `plus ${span(d.asleep)} asleep or off` : 'no sleep so far'],
+    ['Last output', last ? span(last.ago) + ' ago' : '—', last ? last.name : ''],
+    ['Memory free', m.free.toFixed(1) + ' GB', `of ${m.total.toFixed(1)} GB` + (m.free < 1.5 ? ' · ⚠ low' : '')],
+    ['Swap used', m.swap_used.toFixed(1) + ' GB', `of ${m.swap_total.toFixed(1)} GB` + (m.swap_total && m.swap_used / m.swap_total > .8 ? ' · ⚠ nearly full' : '')],
+  ].map(([k, v, sub]) => { const p = el('div', null, 'panel'); p.append(el('h2', k), el('b', v), el('span', sub, 'muted')); return p; }));
+  $('sleep').hidden = d.state !== 'running' || d.sleep_blocked;
+
+  $('stages').replaceChildren(...d.stages.map((n, i) => {
+    const st = d.state === 'done' || i < d.stage ? 'done' : i === d.stage ? 'now' : 'waiting';
+    return item(st, `${i}. ${n}`, '');
+  }));
+  $('stepsTitle').textContent = `Steps in stage ${d.stage}`;
+  $('steps').replaceChildren(...d.steps.map(x => item(x.state, x.name, amount(x))));
+  $('procs').replaceChildren(...(d.processes.length ? d.processes.map(p => row('tr', [el('td', p.on || p.name), el('td', span(p.seconds)), el('td', p.gb.toFixed(1) + ' GB')])) : [row('tr', [el('td', d.state === 'running' ? 'Between steps' : 'Nothing', 'muted')])]));
+  $('recent').replaceChildren(...(d.recent.length ? d.recent.map(r => row('tr', [el('td', r.name), el('td', span(r.ago))])) : [row('tr', [el('td', 'Nothing yet in this stage', 'muted')])]));
+  $('log').textContent = d.log.join('\n');
+}
+async function load() {
+  try {
+    const d = await (await fetch('/api/progress')).json();
+    if (d.error) throw new Error(d.error);
+    render(d);
+  } catch (e) {
+    $('problem').hidden = false;
+    $('problem').textContent = '⚠ Can’t read the progress (' + e.message + '). Numbers below may be old; the build itself is separate and may still be running.';
+  }
+  setTimeout(load, 5000);
+}
+load();
+</script>
+</body>
+</html>

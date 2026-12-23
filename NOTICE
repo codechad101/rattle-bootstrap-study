@@ -1,0 +1,8 @@
+Rattle Bootstrap Study
+
+Rattle, its compiler and AnTT are the work of Anthropic PBC (https://github.com/anthropics/rattle),
+Copyright 2026 Anthropic PBC, licensed under the Apache License 2.0. No Rattle source or binary is
+redistributed here.
+
+scripts/resume-bootstrap.sh is adapted from rattle/bootstrap.sh in that project. The changes are
+listed at the top of the file.
