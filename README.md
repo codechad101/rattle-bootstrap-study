@@ -28,16 +28,7 @@ Ubuntu 26.04.
 Rattle's compiler is written in Rattle, so building it needs a Rattle compiler. The way out is a **bootstrap**: a
 different tool builds a slow first compiler, and each compiler then builds a better one.
 
-```mermaid
-flowchart LR
-    R[Rust] --> S0[Stage 0<br/>AnTT proof checker]
-    S0 --> S1[Stage 1<br/>slow compiler, no prover]
-    S1 --> S2[Stage 2<br/>full compiler]
-    S2 --> S3[Stage 3<br/>same, faster]
-    S3 --> S4[Stage 4<br/>optimised, O3]
-    S4 --> S5[Stage 5<br/>built by stage 4]
-    S4 -. must be byte-identical .- S5
-```
+![Rust builds stage 0, and each stage builds the next. Stages 4 and 5 must be byte-identical](docs/stages.svg)
 
 ## How the build works
 

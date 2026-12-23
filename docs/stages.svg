@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 130" role="img" aria-label="Rust builds stage 0, and each stage builds the next, up to stage 5. Stages 4 and 5 must be byte-identical." font-family="system-ui,sans-serif" text-anchor="middle"><rect width="868" height="130" rx="8" fill="#fcfcfb"/>
+<rect x="16" y="20" width="104" height="54" rx="6" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.5"/><text x="68.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Rust</text><text x="68.0" y="61" font-size="11" fill="#52514e">existing tool</text>
+<path d="M123 47h11m-4 -4l4 4l-4 4" fill="none" stroke="#52514e" stroke-width="1.5"/>
+<rect x="138" y="20" width="104" height="54" rx="6" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.5"/><text x="190.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Stage 0</text><text x="190.0" y="61" font-size="11" fill="#52514e">AnTT checker</text>
+<path d="M245 47h11m-4 -4l4 4l-4 4" fill="none" stroke="#52514e" stroke-width="1.5"/>
+<rect x="260" y="20" width="104" height="54" rx="6" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.5"/><text x="312.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Stage 1</text><text x="312.0" y="61" font-size="11" fill="#52514e">slow, no prover</text>
+<path d="M367 47h11m-4 -4l4 4l-4 4" fill="none" stroke="#52514e" stroke-width="1.5"/>
+<rect x="382" y="20" width="104" height="54" rx="6" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.5"/><text x="434.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Stage 2</text><text x="434.0" y="61" font-size="11" fill="#52514e">full compiler</text>
+<path d="M489 47h11m-4 -4l4 4l-4 4" fill="none" stroke="#52514e" stroke-width="1.5"/>
+<rect x="504" y="20" width="104" height="54" rx="6" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.5"/><text x="556.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Stage 3</text><text x="556.0" y="61" font-size="11" fill="#52514e">same, faster</text>
+<path d="M611 47h11m-4 -4l4 4l-4 4" fill="none" stroke="#52514e" stroke-width="1.5"/>
+<rect x="626" y="20" width="104" height="54" rx="6" fill="#e3eefb" stroke="#2a78d6" stroke-width="1.5"/><text x="678.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Stage 4</text><text x="678.0" y="61" font-size="11" fill="#52514e">optimised, O3</text>
+<path d="M733 47h11m-4 -4l4 4l-4 4" fill="none" stroke="#52514e" stroke-width="1.5"/>
+<rect x="748" y="20" width="104" height="54" rx="6" fill="#e3eefb" stroke="#2a78d6" stroke-width="1.5"/><text x="800.0" y="43" font-size="14" font-weight="600" fill="#0b0b0b">Stage 5</text><text x="800.0" y="61" font-size="11" fill="#52514e">built by stage 4</text>
+<path d="M678.0 78v14H800.0v-14" fill="none" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="4 3"/><text x="739.0" y="110" font-size="12" fill="#0b0b0b">must be byte-identical</text></svg>
